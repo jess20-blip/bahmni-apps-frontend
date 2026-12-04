@@ -1,7 +1,7 @@
 import { Loading } from '@bahmni/design-system';
 import { AppContextProvider } from '@bahmni/widgets';
-import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import { lazy, Suspense, useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
 
 const HomeApp = lazy(() =>
   import('@bahmni/home-app').then((module) => ({ default: module.HomeApp })),
@@ -40,9 +40,30 @@ const ReportsApp = lazy(() =>
   })),
 );
 
+const APP_TITLES: Record<string, string> = {
+  home: 'Home',
+  clinical: 'Clinical',
+  registration: 'Registration',
+  appointments: 'Appointments',
+  'patient-documents': 'Patient Documents',
+  admin: 'Administration',
+  reports: 'Reports',
+};
+
+function PageTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const app = pathname.split('/').filter(Boolean)[0];
+    const name = APP_TITLES[app];
+    document.title = name ? `${name} · VitalNeuron` : 'VitalNeuron';
+  }, [pathname]);
+  return null;
+}
+
 export function App() {
   return (
     <AppContextProvider>
+      <PageTitle />
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route index element={<Navigate to="/home/" replace />} />
