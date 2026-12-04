@@ -91,7 +91,7 @@ describe('PrivilegeGuard', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to Home' })).toHaveAttribute(
       'href',
-      '/bahmni-v2/home',
+      '/app/home',
     );
     expect(screen.queryByTestId('home-page-test-id')).not.toBeInTheDocument();
     expect(

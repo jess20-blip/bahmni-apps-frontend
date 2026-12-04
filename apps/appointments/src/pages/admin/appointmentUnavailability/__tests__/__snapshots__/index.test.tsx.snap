@@ -26,7 +26,7 @@ exports[`AppointmentUnavailabilityPage Snapshot should match snapshot with empty
           >
             <a
               class="cds--link"
-              href="/bahmni-v2/home"
+              href="/app/home"
             >
               Home
             </a>
@@ -36,7 +36,7 @@ exports[`AppointmentUnavailabilityPage Snapshot should match snapshot with empty
           >
             <a
               class="cds--link"
-              href="/bahmni-v2/appointments/"
+              href="/app/appointments/"
             >
               Appointments
             </a>
@@ -168,7 +168,7 @@ exports[`AppointmentUnavailabilityPage Snapshot should match snapshot with unava
           >
             <a
               class="cds--link"
-              href="/bahmni-v2/home"
+              href="/app/home"
             >
               Home
             </a>
@@ -178,7 +178,7 @@ exports[`AppointmentUnavailabilityPage Snapshot should match snapshot with unava
           >
             <a
               class="cds--link"
-              href="/bahmni-v2/appointments/"
+              href="/app/appointments/"
             >
               Appointments
             </a>

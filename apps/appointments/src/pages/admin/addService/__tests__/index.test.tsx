@@ -190,7 +190,7 @@ describe('AddServicePage', () => {
 
       expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute(
         'href',
-        '/bahmni-v2/appointments/admin/services',
+        '/app/appointments/admin/services',
       );
     });
 
@@ -219,7 +219,7 @@ describe('AddServicePage', () => {
       await clickHomeBreadcrumb();
 
       expect(isLeaveModalVisible()).toBe(false);
-      expect(mockLocationAssign).toHaveBeenCalledWith('/bahmni-v2/home');
+      expect(mockLocationAssign).toHaveBeenCalledWith('/app/home');
     });
 
     it.each([
@@ -270,7 +270,7 @@ describe('AddServicePage', () => {
         trigger: 'Home breadcrumb',
         leave: clickHomeBreadcrumb,
         assertLeft: () =>
-          expect(mockLocationReplace).toHaveBeenCalledWith('/bahmni-v2/home'),
+          expect(mockLocationReplace).toHaveBeenCalledWith('/app/home'),
       },
       {
         trigger: 'browser Back button',

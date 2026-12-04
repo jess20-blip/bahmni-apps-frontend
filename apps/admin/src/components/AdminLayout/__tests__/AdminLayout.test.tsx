@@ -60,7 +60,7 @@ describe('AdminLayout', () => {
 
     expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute(
       'href',
-      '/bahmni-v2/admin',
+      '/app/admin',
     );
     expect(screen.getByText('CSV Export')).toBeInTheDocument();
   });

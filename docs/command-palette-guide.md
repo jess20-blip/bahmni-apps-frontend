@@ -257,7 +257,7 @@ A link that appears in the Command Palette list. Selecting it navigates to the s
   "extensionPointId": "org.bahmni.commandpalette.navItem",
   "type": "link",
   "translationKey": "COMMAND_PALETTE_NAV_REGISTRATION",
-  "url": "/bahmni-v2/registration/search",
+  "url": "/app/registration/search",
   "icon": "fa-registered",
   "order": 1,
   "requiredPrivilege": "app:registration",
@@ -292,7 +292,7 @@ A button that appears after selecting a patient in search results. Navigates to 
   "extensionPointId": "org.bahmni.commandpalette.patientAction",
   "translationKey": "COMMAND_PALETTE_ACTION_CLINICAL",
   "icon": "fa-stethoscope",
-  "pathTemplate": "/bahmni-v2/clinical/{{patientUuid}}",
+  "pathTemplate": "/app/clinical/{{patientUuid}}",
   "order": 2,
   "requiredPrivilege": "app:clinical"
 }
@@ -364,8 +364,8 @@ By default, a Command Palette item appears on every page. Use `appContext` to re
   "id": "org.bahmni.commandpalette.nav.clinical.worklist",
   "extensionPointId": "org.bahmni.commandpalette.navItem",
   "translationKey": "COMMAND_PALETTE_NAV_CLINICAL_WORKLIST",
-  "url": "/bahmni-v2/clinical/worklist",
-  "appContext": ["/bahmni/clinical", "/bahmni-v2/clinical"]
+  "url": "/app/clinical/worklist",
+  "appContext": ["/bahmni/clinical", "/app/clinical"]
 }
 ```
 
@@ -413,7 +413,7 @@ In `openmrs/apps/command-palette/v2/extension.json`:
     "extensionPointId": "org.bahmni.commandpalette.navItem",
     "type": "link",
     "translationKey": "COMMAND_PALETTE_NAV_REGISTRATION",
-    "url": "/bahmni-v2/registration/search",
+    "url": "/app/registration/search",
     "icon": "fa-registered",
     "newTab": true,
     "order": 1,
@@ -437,7 +437,7 @@ In `openmrs/apps/command-palette/v2/extension.json`:
     "extensionPointId": "org.bahmni.commandpalette.patientAction",
     "translationKey": "COMMAND_PALETTE_ACTION_CLINICAL",
     "icon": "fa-stethoscope",
-    "pathTemplate": "/bahmni-v2/clinical/{{patientUuid}}",
+    "pathTemplate": "/app/clinical/{{patientUuid}}",
     "order": 2,
     "requiredPrivilege": "app:clinical"
   }
@@ -457,11 +457,11 @@ In `openmrs/apps/command-palette/v2/extension.json`:
     "extensionPointId": "org.bahmni.commandpalette.navItem",
     "type": "link",
     "translationKey": "COMMAND_PALETTE_NAV_REGISTRATION_NEW",
-    "url": "/bahmni-v2/registration/patient/new",
+    "url": "/app/registration/patient/new",
     "icon": "fa-user-plus",
     "order": 10,
     "requiredPrivilege": "app:registration",
-    "appContext": "/bahmni-v2/registration"
+    "appContext": "/app/registration"
   }
 }
 ```
@@ -469,7 +469,7 @@ In `openmrs/apps/command-palette/v2/extension.json`:
 This item only appears when the user is on a Registration page. To also show it on the legacy Angular registration route, use an array:
 
 ```json
-"appContext": ["/bahmni-v2/registration", "/bahmni/registration"]
+"appContext": ["/app/registration", "/bahmni/registration"]
 ```
 
 

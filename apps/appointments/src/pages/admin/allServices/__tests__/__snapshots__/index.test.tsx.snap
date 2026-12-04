@@ -26,7 +26,7 @@ exports[`AllServicesPage Snapshot should match snapshot with services data 1`] =
           >
             <a
               class="cds--link"
-              href="/bahmni-v2/home"
+              href="/app/home"
             >
               Home
             </a>
@@ -36,7 +36,7 @@ exports[`AllServicesPage Snapshot should match snapshot with services data 1`] =
           >
             <a
               class="cds--link"
-              href="/bahmni-v2/appointments/"
+              href="/app/appointments/"
             >
               Appointments
             </a>

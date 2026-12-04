@@ -56,7 +56,7 @@ export const mockAdminModules: Module[] = [
     label: 'CSV Upload',
     translationKey: 'MODULE_LABEL_CSV_UPLOAD_KEY',
     icon: 'fa-upload',
-    url: '/bahmni-v2/admin/csv',
+    url: '/app/admin/csv',
     order: 1,
     requiredPrivilege: 'app:admin',
   },

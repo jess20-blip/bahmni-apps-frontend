@@ -63,7 +63,7 @@ describe('AppointmentsLayout', () => {
     const appointmentsCrumb = within(breadcrumb).getByText('Appointments');
     expect(appointmentsCrumb.closest('a')).toHaveAttribute(
       'href',
-      '/bahmni-v2/appointments/',
+      '/app/appointments/',
     );
   });
 

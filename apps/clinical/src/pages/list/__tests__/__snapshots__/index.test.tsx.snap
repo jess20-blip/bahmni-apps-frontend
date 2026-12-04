@@ -25,7 +25,7 @@ exports[`ClinicalList Snapshot matches snapshot 1`] = `
         >
           <a
             class="cds--link"
-            href="/bahmni-v2/home"
+            href="/app/home"
           >
             HOME_LABEL
           </a>

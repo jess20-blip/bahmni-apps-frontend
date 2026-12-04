@@ -182,7 +182,7 @@ describe('PrivilegeGuard', () => {
       expect(screen.getByTestId('header')).toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
         'href',
-        '/bahmni-v2/home',
+        '/app/home',
       );
     });
 

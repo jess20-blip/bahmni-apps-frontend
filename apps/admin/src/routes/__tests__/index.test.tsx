@@ -87,7 +87,7 @@ describe('routes', () => {
 
   // NOTE: this asserts the catch-all resolves to `/` within this route table,
   // which is what the component does. It is NOT a claim about where the user
-  // ends up in the running app: mounted under the distro's `/bahmni-v2/`
+  // ends up in the running app: mounted under the distro's `/app/`
   // basename, `<Navigate to="/">` leaves the admin app entirely and lands on
   // home. Legacy Bahmni used `otherwise('/dashboard')` and stayed inside
   // admin. Every app in this repo shares the `Navigate to="/"` pattern, so
