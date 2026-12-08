@@ -17,7 +17,10 @@ import {
 import { usePatientPhoto } from '@bahmni/widgets';
 import { useRef, useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { AdditionalIdentifiersRef } from '../../components/forms/additionalIdentifiers/AdditionalIdentifiers';
+import {
+  AdditionalIdentifiers,
+  AdditionalIdentifiersRef,
+} from '../../components/forms/additionalIdentifiers/AdditionalIdentifiers';
 import { AdditionalInfoRef } from '../../components/forms/additionalInfo/AdditionalInfo';
 import { AddressInfoRef } from '../../components/forms/addressInfo/AddressInfo';
 import { ContactInfoRef } from '../../components/forms/contactInfo/ContactInfo';
@@ -367,6 +370,18 @@ const PatientRegister = () => {
               initialData={profileInitialData}
               initialDobEstimated={initialDobEstimated}
               initialPhoto={patientPhoto}
+              identifiersSlot={
+                shouldShowAdditionalIdentifiers ? (
+                  <AdditionalIdentifiers
+                    ref={patientAdditionalIdentifiersRef}
+                    initialData={additionalIdentifiersInitialData}
+                    layout="stacked"
+                    onNricParsed={(info) =>
+                      patientProfileRef.current?.applyDemographics(info)
+                    }
+                  />
+                ) : null
+              }
             />
           </div>
           {sections.map((section) => (

@@ -40,6 +40,7 @@ export interface ProfileRef {
   validate: () => boolean;
   clearData: () => void;
   setCustomError: (field: keyof BasicInfoData, message: string) => void;
+  applyDemographics: (info: { dateOfBirth: Date; genderCode: string }) => void;
 }
 
 interface ProfileProps {
@@ -47,6 +48,7 @@ interface ProfileProps {
   initialDobEstimated?: boolean;
   patientIdentifier?: string | null;
   initialPhoto?: string | null | undefined;
+  identifiersSlot?: React.ReactNode;
   ref?: React.Ref<ProfileRef>;
 }
 
@@ -55,6 +57,7 @@ export const Profile = ({
   initialDobEstimated = false,
   patientIdentifier,
   initialPhoto,
+  identifiersSlot,
   ref,
 }: ProfileProps) => {
   const { t } = useTranslation();
@@ -65,7 +68,7 @@ export const Profile = ({
     primaryIdentifierTypeName,
     identifierSources,
   } = useIdentifierData();
-  const { genders } = useGenderData(t);
+  const { genders, getGenderDisplay } = useGenderData(t);
 
   // Get registration config for patient information settings
   const { registrationConfig } = useRegistrationConfig();
@@ -417,6 +420,12 @@ export const Profile = ({
       };
     },
     validate,
+    applyDemographics: ({ dateOfBirth, genderCode }) => {
+      handleDateOfBirthChange([dateOfBirth]);
+      setDobEstimated(false);
+      handleInputChange('gender', getGenderDisplay(genderCode));
+      setValidationErrors((prev) => ({ ...prev, gender: '' }));
+    },
     clearData: () => {
       setFormData({
         patientIdFormat: identifierPrefixes[0] || '',
@@ -477,7 +486,7 @@ export const Profile = ({
 
         <div className={styles.col}>
           <div className={styles.row}>
-            {!patientUuidFromUrl && (
+            {!patientUuidFromUrl && identifierPrefixes.length > 1 && (
               <div
                 className={styles.dropdownField}
                 data-testid="patient-id-format-field"
@@ -578,6 +587,8 @@ export const Profile = ({
             )}
           </div>
 
+          {identifiersSlot}
+
           <div
             className={`${styles.row} ${styles.demographicsFields}`}
             data-testid="profile-demographics-row"
@@ -603,6 +614,7 @@ export const Profile = ({
               />
             </div>
 
+            {(patientInfoConfig?.showAgeFields ?? true) && (
             <div className={styles.col} data-testid="age-fields-container">
               <div
                 className={styles.ageFieldsWrapper}
@@ -666,6 +678,7 @@ export const Profile = ({
                 </div>
               </div>
             </div>
+            )}
           </div>
 
           <div

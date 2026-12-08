@@ -23,6 +23,7 @@ export interface PatientInformationConfig {
   isDateOfBirthMandatory?: boolean;
   patientNameDisplayOrder?: string[];
   showBirthTime?: boolean;
+  showAgeFields?: boolean;
   showCasteSameAsLastNameCheckbox?: boolean;
   showDOBEstimated?: boolean;
   showEnterManually?: boolean;

@@ -10,6 +10,7 @@ import {
 import { REGISTRATION_NAMESPACE } from '../../../constants/app';
 import { useIdentifierTypes } from '../../../hooks/useAdditionalIdentifiers';
 import type { AdditionalIdentifiersData } from '../../../models/patient';
+import { parseNric, sanitizeNric, type NricInfo } from '../../../utils/nric';
 import { getTranslatedLabel } from '../../../utils/translation';
 import { RequiredAsterisk } from '../../common/RequiredAsterisk';
 import styles from './styles/index.module.scss';
@@ -22,6 +23,8 @@ export interface AdditionalIdentifiersRef {
 interface AdditionalIdentifiersProps {
   initialData?: AdditionalIdentifiersData;
   ref?: React.Ref<AdditionalIdentifiersRef>;
+  onNricParsed?: (info: NricInfo) => void;
+  layout?: 'table' | 'stacked';
 }
 
 interface IdentifierRow {
@@ -33,6 +36,8 @@ interface IdentifierRow {
 export const AdditionalIdentifiers = ({
   initialData,
   ref,
+  onNricParsed,
+  layout = 'table',
 }: AdditionalIdentifiersProps) => {
   const { t } = useTranslation();
   const { data: identifierTypes, isLoading } = useIdentifierTypes();
@@ -56,13 +61,22 @@ export const AdditionalIdentifiers = ({
   }, [extraIdentifierTypes, initialData]);
 
   const handleFieldChange = useCallback(
-    (uuid: string, value: string) => {
+    (uuid: string, rawValue: string) => {
+      const identifierType = extraIdentifierTypes.find(
+        (type) => type.uuid === uuid,
+      );
+      const isNric = /nric|mykad/i.test(identifierType?.name ?? '');
+      const value = isNric ? sanitizeNric(rawValue) : rawValue;
       setFormData((prev) => ({ ...prev, [uuid]: value }));
       if (errors[uuid]) {
         setErrors((prev) => ({ ...prev, [uuid]: '' }));
       }
+      if (isNric && value.length === 12) {
+        const info = parseNric(value);
+        if (info) onNricParsed?.(info);
+      }
     },
-    [errors],
+    [errors, extraIdentifierTypes, onNricParsed],
   );
 
   const validate = useCallback((): boolean => {
@@ -102,6 +116,54 @@ export const AdditionalIdentifiers = ({
 
   if (isLoading || extraIdentifierTypes.length === 0) {
     return null;
+  }
+
+  if (layout === 'stacked') {
+    return (
+      <div
+        className={styles.stackedRow}
+        data-testid="additional-identifiers-section"
+      >
+        {extraIdentifierTypes.map((identifierType) => {
+          const translatedName = getTranslatedLabel(
+            t,
+            REGISTRATION_NAMESPACE,
+            identifierType.name,
+          );
+          const error = errors[identifierType.uuid] ?? '';
+          const hasInitialData = Boolean(
+            initialData?.[identifierType.uuid] &&
+              initialData[identifierType.uuid].trim() !== '',
+          );
+          return (
+            <div
+              key={identifierType.uuid}
+              className={styles.stackedField}
+              data-testid="additional-identifier-field"
+            >
+              <TextInput
+                id={`identifier-${identifierType.uuid}`}
+                data-testid="additional-identifier-input"
+                labelText={
+                  <>
+                    {translatedName}
+                    {identifierType.required && <RequiredAsterisk />}
+                  </>
+                }
+                placeholder={translatedName}
+                value={formData[identifierType.uuid] ?? ''}
+                invalid={!!error}
+                invalidText={error}
+                disabled={hasInitialData}
+                onChange={(e) =>
+                  handleFieldChange(identifierType.uuid, e.target.value)
+                }
+              />
+            </div>
+          );
+        })}
+      </div>
+    );
   }
 
   const headers = [

@@ -67,3 +67,15 @@
 .compactAsterisk {
   @include type-style("body-compact-01");
 }
+
+.stackedRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-bottom: 10px;
+}
+
+.stackedField {
+  flex: 1 1 0;
+  min-width: 0;
+}

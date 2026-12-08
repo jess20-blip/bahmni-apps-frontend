@@ -41,6 +41,7 @@ export const builtInFormSections: FormSectionConfig[] = [
         <AdditionalIdentifiers
           ref={refs.additionalIdentifiersRef}
           initialData={data.additionalIdentifiersInitialData}
+          onNricParsed={(info) => refs.profileRef.current?.applyDemographics(info)}
         />
       );
     },

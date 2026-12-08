@@ -56,6 +56,7 @@ function PageTitle() {
     const app = pathname.split('/').filter(Boolean)[0];
     const name = APP_TITLES[app];
     document.title = name ? `${name} · VitalNeuron` : 'VitalNeuron';
+    document.documentElement.dataset.app = app ?? '';
   }, [pathname]);
   return null;
 }
