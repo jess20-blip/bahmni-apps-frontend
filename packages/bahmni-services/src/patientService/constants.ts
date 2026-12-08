@@ -49,7 +49,7 @@ export const PATIENT_LUCENE_SEARCH_URL = (
   allSearchFields?: PatientSearchField[],
 ) => {
   const params = new URLSearchParams({
-    filterOnAllIdentifiers: 'false',
+    filterOnAllIdentifiers: 'true',
     identifier: searchTerm,
     q: searchTerm,
     loginLocationUuid,
