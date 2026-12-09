@@ -5,12 +5,19 @@ import {
 } from '@bahmni/services';
 import { PatientDetailsViewModel } from './models';
 
+// Identity documents are confidential: never print them in the patient banner.
+const HIDDEN_IDENTIFIER_TYPES = /nric|mykad|passport/i;
+
 function formatPatientIdentifiers(
   identifiers: Map<string, string | null>,
 ): string {
   if (!identifiers.size) return '';
-  const joined = Array.from(identifiers.values())
-    .filter((value) => value != null && value !== '')
+  const joined = Array.from(identifiers.entries())
+    .filter(
+      ([type, value]) =>
+        !HIDDEN_IDENTIFIER_TYPES.test(type) && value != null && value !== '',
+    )
+    .map(([, value]) => value)
     .join(' | ');
   return joined || '';
 }
