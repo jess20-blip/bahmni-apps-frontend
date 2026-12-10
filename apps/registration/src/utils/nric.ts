@@ -23,7 +23,9 @@ export const parseNric = (
   if (month < 1 || month > 12) return null;
 
   const isReal = (d: Date, year: number) =>
-    d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day;
+    d.getFullYear() === year &&
+    d.getMonth() === month - 1 &&
+    d.getDate() === day;
 
   let year = 2000 + yy;
   let dob = new Date(year, month - 1, day);

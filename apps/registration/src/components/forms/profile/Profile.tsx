@@ -615,69 +615,71 @@ export const Profile = ({
             </div>
 
             {(patientInfoConfig?.showAgeFields ?? true) && (
-            <div className={styles.col} data-testid="age-fields-container">
-              <div
-                className={styles.ageFieldsWrapper}
-                data-testid="age-fields-wrapper"
-              >
-                <div className={styles.ageInputs}>
-                  <TextInput
-                    id="age-years"
-                    data-testid="age-years-input"
-                    labelText={t('CREATE_PATIENT_AGE_YEARS')}
-                    type="number"
-                    required
-                    min={0}
-                    max={MAX_PATIENT_AGE_YEARS}
-                    value={formData.ageYears}
-                    invalid={!!ageErrors.ageYears}
-                    invalidText={ageErrors.ageYears}
-                    onChange={(e) =>
-                      handleAgeChange('ageYears', e.target.value)
-                    }
-                    onKeyDown={handleAgeKeyDown}
-                    onPaste={(e) => handleAgePaste(e, 'ageYears')}
-                  />
-                </div>
+              <div className={styles.col} data-testid="age-fields-container">
+                <div
+                  className={styles.ageFieldsWrapper}
+                  data-testid="age-fields-wrapper"
+                >
+                  <div className={styles.ageInputs}>
+                    <TextInput
+                      id="age-years"
+                      data-testid="age-years-input"
+                      labelText={t('CREATE_PATIENT_AGE_YEARS')}
+                      type="number"
+                      required
+                      min={0}
+                      max={MAX_PATIENT_AGE_YEARS}
+                      value={formData.ageYears}
+                      invalid={!!ageErrors.ageYears}
+                      invalidText={ageErrors.ageYears}
+                      onChange={(e) =>
+                        handleAgeChange('ageYears', e.target.value)
+                      }
+                      onKeyDown={handleAgeKeyDown}
+                      onPaste={(e) => handleAgePaste(e, 'ageYears')}
+                    />
+                  </div>
 
-                <div className={styles.ageInputs}>
-                  <TextInput
-                    id="age-months"
-                    data-testid="age-months-input"
-                    labelText={t('CREATE_PATIENT_AGE_MONTHS')}
-                    type="number"
-                    required
-                    min={0}
-                    max={11}
-                    value={formData.ageMonths}
-                    invalid={!!ageErrors.ageMonths}
-                    invalidText={ageErrors.ageMonths}
-                    onChange={(e) =>
-                      handleAgeChange('ageMonths', e.target.value)
-                    }
-                    onKeyDown={handleAgeKeyDown}
-                    onPaste={(e) => handleAgePaste(e, 'ageMonths')}
-                  />
-                </div>
+                  <div className={styles.ageInputs}>
+                    <TextInput
+                      id="age-months"
+                      data-testid="age-months-input"
+                      labelText={t('CREATE_PATIENT_AGE_MONTHS')}
+                      type="number"
+                      required
+                      min={0}
+                      max={11}
+                      value={formData.ageMonths}
+                      invalid={!!ageErrors.ageMonths}
+                      invalidText={ageErrors.ageMonths}
+                      onChange={(e) =>
+                        handleAgeChange('ageMonths', e.target.value)
+                      }
+                      onKeyDown={handleAgeKeyDown}
+                      onPaste={(e) => handleAgePaste(e, 'ageMonths')}
+                    />
+                  </div>
 
-                <div className={styles.ageInputs}>
-                  <TextInput
-                    id="age-days"
-                    data-testid="age-days-input"
-                    labelText={t('CREATE_PATIENT_AGE_DAYS')}
-                    type="number"
-                    min={0}
-                    max={31}
-                    value={formData.ageDays}
-                    invalid={!!ageErrors.ageDays}
-                    invalidText={ageErrors.ageDays}
-                    onChange={(e) => handleAgeChange('ageDays', e.target.value)}
-                    onKeyDown={handleAgeKeyDown}
-                    onPaste={(e) => handleAgePaste(e, 'ageDays')}
-                  />
+                  <div className={styles.ageInputs}>
+                    <TextInput
+                      id="age-days"
+                      data-testid="age-days-input"
+                      labelText={t('CREATE_PATIENT_AGE_DAYS')}
+                      type="number"
+                      min={0}
+                      max={31}
+                      value={formData.ageDays}
+                      invalid={!!ageErrors.ageDays}
+                      invalidText={ageErrors.ageDays}
+                      onChange={(e) =>
+                        handleAgeChange('ageDays', e.target.value)
+                      }
+                      onKeyDown={handleAgeKeyDown}
+                      onPaste={(e) => handleAgePaste(e, 'ageDays')}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
             )}
           </div>
 
