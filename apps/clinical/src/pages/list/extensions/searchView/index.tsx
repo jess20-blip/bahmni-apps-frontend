@@ -9,7 +9,7 @@ import {
   Tabs,
 } from '@bahmni/design-system';
 import { useTranslation, type SearchExtension } from '@bahmni/services';
-import { getSearchWidget } from '@bahmni/widgets';
+import { getSearchWidget, PatientListTabLabel } from '@bahmni/widgets';
 import { Suspense } from 'react';
 import styles from './styles/index.module.scss';
 
@@ -45,7 +45,14 @@ const Search = ({ extensions }: { extensions: SearchExtension[] }) => {
                 : undefined
             }
           >
-            {t(ext.translationKey!)}
+            {ext.extensionParams?.searchHandler === 'patientList' ? (
+              <PatientListTabLabel
+                label={t(ext.translationKey!)}
+                extensionParams={ext.extensionParams}
+              />
+            ) : (
+              t(ext.translationKey!)
+            )}
           </Tab>
         ))}
       </TabList>

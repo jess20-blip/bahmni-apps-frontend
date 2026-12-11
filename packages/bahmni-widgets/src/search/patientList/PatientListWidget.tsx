@@ -1,55 +1,37 @@
 import {
   CodeSnippetSkeleton,
   InlineNotification,
-  Link,
+  Search,
 } from '@bahmni/design-system';
-import {
-  get,
-  getUserLoginLocation,
-  OPENMRS_REST_V1,
-  useTranslation,
-} from '@bahmni/services';
-import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router';
-import { useActivePractitioner } from '../../activePractitioner';
+import { useTranslation } from '@bahmni/services';
+import { useMemo, useState } from 'react';
 import { SearchWidgetProps } from '../models';
-import { PatientListRow } from './models';
+import PatientCard from './PatientCard';
 import styles from './styles/PatientListWidget.module.scss';
-
-const SQL_SEARCH_URL = `${OPENMRS_REST_V1}/bahmnicore/sql`;
-const PROVIDER_QUERY_PATTERN = /ByProvider$/;
-const REFRESH_INTERVAL_MS = 60_000;
+import { usePatientList } from './usePatientList';
 
 /**
- * Lists patients from one of the bahmnicore SQL searches
- * (emrapi.sqlSearch.activePatients, ...ByProvider, ...ByLocation).
- * The query is chosen with `extensionParams.queryName`, so one widget
- * serves the Active, My Patients and Location Patients tabs.
+ * Patient list for one of the bahmnicore SQL searches. The query is chosen
+ * with `extensionParams.queryName`, so one widget serves the Active,
+ * My Patients and Location Patients tabs. Shows a card per patient and a
+ * box that filters by name or ID.
  */
 const PatientListWidget = ({ extensionParams }: SearchWidgetProps) => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const { practitioner } = useActivePractitioner();
   const queryName = extensionParams?.queryName ?? '';
-  const needsProvider = PROVIDER_QUERY_PATTERN.test(queryName);
-  const providerUuid = practitioner?.uuid;
+  const { data, isLoading, isError } = usePatientList(queryName);
+  const [filter, setFilter] = useState('');
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['patientList', queryName, providerUuid],
-    enabled: !!queryName && (!needsProvider || !!providerUuid),
-    refetchInterval: REFRESH_INTERVAL_MS,
-    queryFn: () => {
-      const params = new URLSearchParams({
-        q: queryName,
-        v: 'full',
-        location_uuid: getUserLoginLocation().uuid,
-      });
-      if (needsProvider && providerUuid) {
-        params.set('provider_uuid', providerUuid);
-      }
-      return get<PatientListRow[]>(`${SQL_SEARCH_URL}?${params.toString()}`);
-    },
-  });
+  const rows = useMemo(() => {
+    const term = filter.trim().toLowerCase();
+    const all = data ?? [];
+    if (!term) return all;
+    return all.filter((row) =>
+      [row.name, row.identifier, row.extraIdentifierVal]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(term)),
+    );
+  }, [data, filter]);
 
   if (!queryName) {
     return (
@@ -58,7 +40,8 @@ const PatientListWidget = ({ extensionParams }: SearchWidgetProps) => {
       </p>
     );
   }
-  if (isLoading) return <CodeSnippetSkeleton type="multi" />;
+  if (isLoading)
+    return <CodeSnippetSkeleton type="multi" className={styles.loading} />;
   if (isError) {
     return (
       <InlineNotification
@@ -69,8 +52,7 @@ const PatientListWidget = ({ extensionParams }: SearchWidgetProps) => {
       />
     );
   }
-  const rows = data ?? [];
-  if (rows.length === 0) {
+  if ((data ?? []).length === 0) {
     return (
       <p className={styles.message} data-testid="patient-list-empty">
         {t('PATIENT_LIST_EMPTY', { defaultValue: 'No patients in this list' })}
@@ -79,37 +61,40 @@ const PatientListWidget = ({ extensionParams }: SearchWidgetProps) => {
   }
 
   return (
-    <table className={styles.table} data-testid="patient-list-table">
-      <thead>
-        <tr>
-          <th>{t('PATIENT_LIST_NAME', { defaultValue: 'Name' })}</th>
-          <th>{t('PATIENT_LIST_ID', { defaultValue: 'Patient ID' })}</th>
-          <th>{t('PATIENT_LIST_NRIC', { defaultValue: 'NRIC / Passport' })}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => {
-          const url = `/clinical/${row.uuid}`;
-          return (
-            <tr key={row.uuid} data-testid={`patient-list-row-${row.uuid}`}>
-              <td>
-                <Link
-                  href={`/app${url}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate(url);
-                  }}
-                >
-                  {row.name.trim()}
-                </Link>
-              </td>
-              <td>{row.identifier}</td>
-              <td>{row.extraIdentifierVal ?? '-'}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <div>
+      <div className={styles.filter}>
+        <Search
+          size="lg"
+          labelText={t('PATIENT_LIST_FILTER', {
+            defaultValue: 'Filter by name or ID',
+          })}
+          placeholder={t('PATIENT_LIST_FILTER', {
+            defaultValue: 'Filter by name or ID',
+          })}
+          closeButtonLabelText={t('PATIENT_LIST_FILTER_CLEAR', {
+            defaultValue: 'Clear',
+          })}
+          value={filter}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+            setFilter(e.target.value)
+          }
+          testId="patient-list-filter"
+        />
+      </div>
+      {rows.length === 0 ? (
+        <p className={styles.message} data-testid="patient-list-no-match">
+          {t('PATIENT_LIST_NO_MATCH', {
+            defaultValue: 'No patients match your filter',
+          })}
+        </p>
+      ) : (
+        <div className={styles.grid} data-testid="patient-list-grid">
+          {rows.map((row) => (
+            <PatientCard key={row.uuid} row={row} />
+          ))}
+        </div>
+      )}
+    </div>
   );
 };
 
