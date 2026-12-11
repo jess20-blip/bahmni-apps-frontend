@@ -1,4 +1,5 @@
 import './commonSearch';
+import './patientList';
 
 export {
   registerSearchWidget,

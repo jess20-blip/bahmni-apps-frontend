@@ -1,6 +1,8 @@
 export interface SearchExtensionParam {
   searchHandler?: string;
   configUrl?: string;
+  /** Name of the bahmnicore SQL search used by the patient list widget */
+  queryName?: string;
 }
 
 export type ExtensionButtonKind =
