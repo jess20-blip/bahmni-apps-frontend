@@ -26,6 +26,7 @@ import {
 import LabInvestigationItem from './LabInvestigationItem';
 import { FormattedLabInvestigations, LabInvestigationsByDate } from './models';
 import styles from './styles/LabInvestigation.module.scss';
+import { useReferenceRanges } from './useReferenceRanges';
 import {
   filterLabInvestigationEntries,
   formatLabInvestigations,
@@ -58,6 +59,7 @@ const LabInvestigation: React.FC<WidgetProps> = ({
   const { t } = useTranslation();
   const patientUUID = usePatientUUID();
   const { addNotification } = useNotification();
+  const referenceContext = useReferenceRanges(patientUUID);
   const categoryName = config?.orderType as string;
   const numberOfVisits = config?.numberOfVisits as number;
   const [openAccordionIndices, setOpenAccordionIndices] = useState<Set<number>>(
@@ -246,6 +248,7 @@ const LabInvestigation: React.FC<WidgetProps> = ({
                   hasProcessedReport={
                     !!test.reportIds && test.reportIds.length > 0
                   }
+                  referenceContext={referenceContext}
                 />
               ))}
             </AccordionItem>

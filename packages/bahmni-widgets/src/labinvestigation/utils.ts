@@ -10,6 +10,7 @@ import {
   LabInvestigationsByDate,
   LabTestResult,
 } from './models';
+import { flagFromLimits } from './referenceRanges';
 
 export enum REFERENCE_RANGE_CODE {
   NORMAL = 'normal',
@@ -185,12 +186,10 @@ export function deriveInterpretationFromRange(
   );
   if (!normalRange) return undefined;
 
-  const low = normalRange.low?.value;
-  const high = normalRange.high?.value;
-
-  if (low !== undefined && value < low) return 'L';
-  if (high !== undefined && value > high) return 'H';
-  return undefined;
+  return flagFromLimits(value, {
+    low: normalRange.low?.value,
+    high: normalRange.high?.value,
+  });
 }
 
 export function formatObservationsAsLabTestResults(

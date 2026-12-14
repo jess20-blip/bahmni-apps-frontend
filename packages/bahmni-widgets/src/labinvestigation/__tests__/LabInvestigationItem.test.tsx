@@ -373,6 +373,72 @@ describe('LabInvestigationItem', () => {
     );
   });
 
+  it('applies sex-specific range rules to the reference range and flag', async () => {
+    const mockBundle: Bundle = {
+      resourceType: 'Bundle',
+      type: 'collection',
+      entry: [
+        {
+          resource: {
+            resourceType: 'DiagnosticReport',
+            id: 'report-1',
+            status: 'final',
+            code: { text: 'CBC' },
+          },
+        },
+        {
+          resource: {
+            resourceType: 'Observation',
+            id: 'obs-hb',
+            status: 'final',
+            code: { text: 'Haemoglobin' },
+            valueQuantity: { value: 12.5, unit: 'g/dL' },
+            referenceRange: [
+              {
+                type: { coding: [{ code: 'normal' }] },
+                low: { value: 10.4 },
+                high: { value: 17.8 },
+              },
+            ],
+          },
+        },
+      ],
+    };
+    mockGetDiagnosticReportBundle.mockResolvedValue(mockBundle);
+
+    const referenceContext = {
+      rules: {
+        appliesFromAgeYears: 18,
+        ranges: [
+          {
+            test: 'Haemoglobin',
+            male: { low: 13, high: 17 },
+            female: { low: 12, high: 15 },
+          },
+        ],
+      },
+      patient: { gender: 'male', birthDate: '1990-01-01' },
+    };
+
+    renderWithQueryClient(
+      <LabInvestigationItem
+        test={{ ...baseLabTest, reportIds: ['report-1'] }}
+        isOpen
+        hasProcessedReport
+        referenceContext={referenceContext}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Haemoglobin')).toBeInTheDocument();
+    });
+
+    // 12.5 is inside the default 10.4 - 17.8 but below the male 13 - 17
+    expect(screen.getByText('13 - 17')).toBeInTheDocument();
+    expect(screen.queryByText('10.4 - 17.8')).not.toBeInTheDocument();
+    expect(screen.getByTestId('lab-result-flag-L')).toBeInTheDocument();
+  });
+
   it('fetches and merges results from multiple diagnostic reports', async () => {
     const mockBundle1: Bundle = {
       resourceType: 'Bundle',

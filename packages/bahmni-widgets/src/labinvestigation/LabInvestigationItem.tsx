@@ -10,7 +10,9 @@ import { useQuery } from '@tanstack/react-query';
 import React, { useMemo, useState } from 'react';
 import AttachmentViewer from './AttachmentViewer';
 import { FormattedLabInvestigations, LabInvestigationPriority } from './models';
+import { applyReferenceRangeRules } from './referenceRanges';
 import styles from './styles/LabInvestigation.module.scss';
+import type { ReferenceRangeContext } from './useReferenceRanges';
 import { mapDiagnosticReportBundleToTestResults } from './utils';
 
 // FHIR interpretation codes treated as abnormal: A, H/HH (high), L/LL (low)
@@ -33,11 +35,14 @@ interface LabInvestigationItemProps {
   test: FormattedLabInvestigations;
   isOpen: boolean;
   hasProcessedReport: boolean;
+  /** Optional sex-specific range rules and the patient they apply to */
+  referenceContext?: ReferenceRangeContext;
 }
 const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
   test,
   isOpen,
   hasProcessedReport,
+  referenceContext,
 }) => {
   const { t } = useTranslation();
   const [isAttachmentsModalOpen, setIsAttachmentsModalOpen] = useState(false);
@@ -65,8 +70,12 @@ const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
     const allResults = diagnosticReportBundles.flatMap(
       (bundle) => mapDiagnosticReportBundleToTestResults(bundle, t) ?? [],
     );
-    return allResults;
-  }, [diagnosticReportBundles, t]);
+    return applyReferenceRangeRules(
+      allResults,
+      referenceContext?.rules,
+      referenceContext?.patient,
+    );
+  }, [diagnosticReportBundles, t, referenceContext]);
 
   const hasResults = Array.isArray(testResults) && testResults.length > 0;
 
