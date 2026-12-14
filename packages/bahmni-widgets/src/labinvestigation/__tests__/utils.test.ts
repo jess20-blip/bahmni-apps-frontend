@@ -1,5 +1,5 @@
 import { formatDateTime } from '@bahmni/services';
-import { ServiceRequest, Bundle } from 'fhir/r4';
+import { ServiceRequest, Bundle, Observation } from 'fhir/r4';
 
 import {
   LabInvestigationPriority,
@@ -13,6 +13,7 @@ import {
   groupLabInvestigationsByDate,
   extractObservationsFromBundle,
   formatObservationsAsLabTestResults,
+  deriveInterpretationFromRange,
   mapDiagnosticReportBundleToTestResults,
   updateTestsWithResults,
   REFERENCE_RANGE_CODE,
@@ -691,5 +692,91 @@ describe('Lab Investigation Utils', () => {
 
       expect(result[0].result).toBeUndefined();
     });
+  });
+});
+
+describe('deriveInterpretationFromRange', () => {
+  const makeObs = (
+    value: number | undefined,
+    low?: number,
+    high?: number,
+    code: string = REFERENCE_RANGE_CODE.NORMAL,
+  ): Observation => ({
+    resourceType: 'Observation',
+    status: 'final',
+    code: { text: 'Haemoglobin' },
+    valueQuantity: value === undefined ? undefined : { value, unit: 'g/dL' },
+    referenceRange: [
+      {
+        type: { coding: [{ code }] },
+        ...(low !== undefined && { low: { value: low } }),
+        ...(high !== undefined && { high: { value: high } }),
+      },
+    ],
+  });
+
+  it('returns L when the value is below the normal range', () => {
+    expect(deriveInterpretationFromRange(makeObs(8.5, 10.4, 17.8))).toBe('L');
+  });
+
+  it('returns H when the value is above the normal range', () => {
+    expect(deriveInterpretationFromRange(makeObs(19, 10.4, 17.8))).toBe('H');
+  });
+
+  it('returns undefined when the value is inside the range, edges included', () => {
+    expect(
+      deriveInterpretationFromRange(makeObs(12, 10.4, 17.8)),
+    ).toBeUndefined();
+    expect(
+      deriveInterpretationFromRange(makeObs(10.4, 10.4, 17.8)),
+    ).toBeUndefined();
+    expect(
+      deriveInterpretationFromRange(makeObs(17.8, 10.4, 17.8)),
+    ).toBeUndefined();
+  });
+
+  it('works with only a lower or only an upper limit', () => {
+    expect(deriveInterpretationFromRange(makeObs(3, 5, undefined))).toBe('L');
+    expect(deriveInterpretationFromRange(makeObs(9, undefined, 5))).toBe('H');
+    expect(
+      deriveInterpretationFromRange(makeObs(9, 5, undefined)),
+    ).toBeUndefined();
+  });
+
+  it('returns undefined for non-numeric results or when there is no normal range', () => {
+    expect(
+      deriveInterpretationFromRange(makeObs(undefined, 1, 2)),
+    ).toBeUndefined();
+    expect(
+      deriveInterpretationFromRange(makeObs(8.5, 10.4, 17.8, 'critical')),
+    ).toBeUndefined();
+    expect(
+      deriveInterpretationFromRange({
+        resourceType: 'Observation',
+        status: 'final',
+        code: { text: 'x' },
+        valueQuantity: { value: 1 },
+      }),
+    ).toBeUndefined();
+  });
+
+  it('keeps an interpretation sent by the lab instead of deriving one', () => {
+    const obs: Observation = {
+      ...makeObs(8.5, 10.4, 17.8),
+      interpretation: [{ coding: [{ code: 'N' }] }],
+    };
+    const [result] = formatObservationsAsLabTestResults(
+      [obs],
+      (key: string) => key,
+    );
+    expect(result.interpretation).toBe('N');
+  });
+
+  it('adds the derived flag to formatted results', () => {
+    const [result] = formatObservationsAsLabTestResults(
+      [makeObs(8.5, 10.4, 17.8)],
+      (key: string) => key,
+    );
+    expect(result.interpretation).toBe('L');
   });
 });

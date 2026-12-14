@@ -13,6 +13,22 @@ import { FormattedLabInvestigations, LabInvestigationPriority } from './models';
 import styles from './styles/LabInvestigation.module.scss';
 import { mapDiagnosticReportBundleToTestResults } from './utils';
 
+// FHIR interpretation codes treated as abnormal: A, H/HH (high), L/LL (low)
+const ABNORMAL_CODES = ['A', 'H', 'HH', 'L', 'LL'];
+
+const getFlagLabel = (
+  code: string | undefined,
+  t: (key: string, options?: { defaultValue?: string }) => string,
+): string | undefined => {
+  if (code === 'H' || code === 'HH') {
+    return `\u25B2 ${t('LAB_TEST_FLAG_HIGH', { defaultValue: 'High' })}`;
+  }
+  if (code === 'L' || code === 'LL') {
+    return `\u25BC ${t('LAB_TEST_FLAG_LOW', { defaultValue: 'Low' })}`;
+  }
+  return undefined;
+};
+
 interface LabInvestigationItemProps {
   test: FormattedLabInvestigations;
   isOpen: boolean;
@@ -79,7 +95,8 @@ const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
   );
 
   const renderCell = (row: (typeof tableRows)[0], cellId: string) => {
-    const isAbnormal = row.interpretation === 'A';
+    const isAbnormal = ABNORMAL_CODES.includes(row.interpretation ?? '');
+    const flagLabel = getFlagLabel(row.interpretation, t);
 
     switch (cellId) {
       case 'testName':
@@ -89,6 +106,14 @@ const LabInvestigationItem: React.FC<LabInvestigationItemProps> = ({
           <div className={isAbnormal ? styles.abnormalResult : styles.result}>
             <span>{row.value}</span>
             {row.unit && <span> {row.unit}</span>}
+            {flagLabel && (
+              <span
+                className={styles.abnormalFlag}
+                data-testid={`lab-result-flag-${row.interpretation}`}
+              >
+                {flagLabel}
+              </span>
+            )}
           </div>
         ) : (
           '--'

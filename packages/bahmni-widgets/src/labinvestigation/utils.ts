@@ -165,6 +165,34 @@ export function extractObservationsFromBundle(
     .filter((obs): obs is Observation => !!obs);
 }
 
+/**
+ * Works out "L" (low) or "H" (high) for a numeric observation by comparing its
+ * value with the "normal" reference range. Returns undefined when the result
+ * is not numeric, there is no usable range, or the value is inside the range.
+ */
+export function deriveInterpretationFromRange(
+  obs: Observation,
+): 'L' | 'H' | undefined {
+  const value = obs.valueQuantity?.value;
+  if (value === undefined || value === null || Number.isNaN(value)) {
+    return undefined;
+  }
+
+  const normalRange = obs.referenceRange?.find((range) =>
+    range.type?.coding?.some(
+      (coding) => coding.code === REFERENCE_RANGE_CODE.NORMAL,
+    ),
+  );
+  if (!normalRange) return undefined;
+
+  const low = normalRange.low?.value;
+  const high = normalRange.high?.value;
+
+  if (low !== undefined && value < low) return 'L';
+  if (high !== undefined && value > high) return 'H';
+  return undefined;
+}
+
 export function formatObservationsAsLabTestResults(
   observations: Observation[],
   t: (key: string) => string,
@@ -222,7 +250,12 @@ export function formatObservationsAsLabTestResults(
 
     // Extract interpretation code (e.g., "A" for abnormal, "N" for normal, "H" for high, "L" for low)
     // FHIR interpretation is an array of CodeableConcept
-    const interpretation = obs.interpretation?.[0]?.coding?.[0]?.code;
+    // When the lab did not send an interpretation, work out low/high from the
+    // numeric result and the "normal" reference range (our lab system sends
+    // ranges of 0 - 0, so the flag has to come from the ranges Bahmni holds).
+    const interpretation =
+      obs.interpretation?.[0]?.coding?.[0]?.code ??
+      deriveInterpretationFromRange(obs);
 
     return {
       status: obs.status || '',

@@ -295,6 +295,84 @@ describe('LabInvestigationItem', () => {
     });
   });
 
+  it('marks results outside the reference range as Low or High', async () => {
+    const range = (low: number, high: number) => [
+      {
+        type: { coding: [{ code: 'normal' }] },
+        low: { value: low },
+        high: { value: high },
+      },
+    ];
+    const mockBundle: Bundle = {
+      resourceType: 'Bundle',
+      type: 'collection',
+      entry: [
+        {
+          resource: {
+            resourceType: 'DiagnosticReport',
+            id: 'report-1',
+            status: 'final',
+            code: { text: 'CBC' },
+          },
+        },
+        {
+          resource: {
+            resourceType: 'Observation',
+            id: 'obs-low',
+            status: 'final',
+            code: { text: 'Haemoglobin' },
+            valueQuantity: { value: 8.5, unit: 'g/dL' },
+            referenceRange: range(10.4, 17.8),
+          },
+        },
+        {
+          resource: {
+            resourceType: 'Observation',
+            id: 'obs-high',
+            status: 'final',
+            code: { text: 'White blood cells' },
+            valueQuantity: { value: 15, unit: '10^3/uL' },
+            referenceRange: range(4, 11),
+          },
+        },
+        {
+          resource: {
+            resourceType: 'Observation',
+            id: 'obs-ok',
+            status: 'final',
+            code: { text: 'Red blood cells' },
+            valueQuantity: { value: 4.8, unit: '10^6/uL' },
+            referenceRange: range(4, 6.1),
+          },
+        },
+      ],
+    };
+
+    mockGetDiagnosticReportBundle.mockResolvedValue(mockBundle);
+
+    renderWithQueryClient(
+      <LabInvestigationItem
+        test={{ ...baseLabTest, reportIds: ['report-1'] }}
+        isOpen
+        hasProcessedReport
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Haemoglobin')).toBeInTheDocument();
+    });
+
+    expect(screen.getAllByTestId('lab-result-flag-L')).toHaveLength(1);
+    expect(screen.getAllByTestId('lab-result-flag-H')).toHaveLength(1);
+    // the test translation mock returns the key itself
+    expect(screen.getByTestId('lab-result-flag-L')).toHaveTextContent(
+      'LAB_TEST_FLAG_LOW',
+    );
+    expect(screen.getByTestId('lab-result-flag-H')).toHaveTextContent(
+      'LAB_TEST_FLAG_HIGH',
+    );
+  });
+
   it('fetches and merges results from multiple diagnostic reports', async () => {
     const mockBundle1: Bundle = {
       resourceType: 'Bundle',
