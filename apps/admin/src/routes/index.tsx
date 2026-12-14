@@ -26,6 +26,12 @@ const AuditLog = lazy(() =>
   })),
 );
 
+const UserManagement = lazy(() =>
+  import('../pages/UserManagement').then((module) => ({
+    default: module.UserManagement,
+  })),
+);
+
 export const routes: Routes = [
   {
     path: '/',
@@ -41,6 +47,11 @@ export const routes: Routes = [
     path: '/csvExport',
     component: CsvExport,
     name: 'CsvExport',
+  },
+  {
+    path: '/users',
+    component: UserManagement,
+    name: 'UserManagement',
   },
   {
     path: '/auditlog',

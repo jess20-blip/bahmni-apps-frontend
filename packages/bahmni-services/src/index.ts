@@ -567,3 +567,17 @@ export {
   type ImportType,
   type UploadProgress,
 } from './adminImportService';
+
+export {
+  fetchManagedUsers,
+  fetchAllRoles,
+  createManagedUser,
+  updateUserRoles,
+  setUserPassword,
+  disableUser,
+  enableUser,
+  type ManagedUser,
+  type UserRole,
+  type NewUserInput,
+  type CreateUserResult,
+} from './userManagementService';

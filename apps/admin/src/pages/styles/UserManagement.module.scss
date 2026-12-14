@@ -1,0 +1,36 @@
+@use "@carbon/react/scss/spacing" as *;
+
+.page {
+  padding-block: $spacing-05;
+}
+
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: $spacing-05;
+  margin-bottom: $spacing-05;
+
+  > :first-child {
+    flex: 1;
+    max-width: 28rem;
+  }
+}
+
+.rowActions {
+  display: flex;
+  gap: $spacing-02;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.formStack {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-05;
+}
+
+.formError {
+  color: var(--cds-text-error, #da1e28);
+  font-size: 0.875rem;
+}
