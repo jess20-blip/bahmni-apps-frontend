@@ -34,3 +34,9 @@
   color: var(--cds-text-error, #da1e28);
   font-size: 0.875rem;
 }
+
+.profileHint {
+  font-size: 0.875rem;
+  color: var(--cds-text-secondary, #525252);
+  margin-top: calc(-1 * $spacing-03);
+}

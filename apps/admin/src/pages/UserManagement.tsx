@@ -18,6 +18,7 @@ import {
   enableUser,
   fetchAllRoles,
   fetchManagedUsers,
+  getConfig,
   getCurrentUser,
   setUserPassword,
   updateUserRoles,
@@ -28,6 +29,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useCallback, useMemo, useState } from 'react';
 import { AdminLayout } from '../components/AdminLayout';
 import styles from './styles/UserManagement.module.scss';
+import {
+  CUSTOM_PROFILE_ID,
+  matchProfile,
+  resolveProfileRoles,
+  USER_PROFILES_URL,
+  UserProfile,
+  UserProfilesConfig,
+  userProfilesSchema,
+} from './userProfiles';
 
 const MIN_PASSWORD_LENGTH = 8;
 interface GenderItem {
@@ -64,6 +74,7 @@ export const UserManagement: React.FC = () => {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [form, setForm] = useState(emptyForm);
   const [selectedRoles, setSelectedRoles] = useState<UserRole[]>([]);
+  const [profileId, setProfileId] = useState(CUSTOM_PROFILE_ID);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [formError, setFormError] = useState('');
@@ -83,7 +94,33 @@ export const UserManagement: React.FC = () => {
     staleTime: Infinity,
   });
 
+  const profilesQuery = useQuery({
+    queryKey: ['admin-user-profiles'],
+    queryFn: () =>
+      getConfig<UserProfilesConfig>(USER_PROFILES_URL, userProfilesSchema),
+    staleTime: Infinity,
+    retry: false,
+  });
+
   const roles = useMemo(() => rolesQuery.data ?? [], [rolesQuery.data]);
+  const profiles: UserProfile[] = useMemo(
+    () => profilesQuery.data?.profiles ?? [],
+    [profilesQuery.data],
+  );
+  const chosenProfile = profiles.find((p) => p.id === profileId);
+  const profileMissing = useMemo(
+    () =>
+      chosenProfile ? resolveProfileRoles(chosenProfile, roles).missing : [],
+    [chosenProfile, roles],
+  );
+  const chooseProfile = useCallback(
+    (id: string) => {
+      setProfileId(id);
+      const profile = profiles.find((p) => p.id === id);
+      if (profile) setSelectedRoles(resolveProfileRoles(profile, roles).roles);
+    },
+    [profiles, roles],
+  );
   const refresh = useCallback(
     () => queryClient.invalidateQueries({ queryKey: ['admin-users'] }),
     [queryClient],
@@ -92,6 +129,7 @@ export const UserManagement: React.FC = () => {
     setDialog(null);
     setForm(emptyForm);
     setSelectedRoles([]);
+    setProfileId(CUSTOM_PROFILE_ID);
     setNewPassword('');
     setConfirmPassword('');
     setFormError('');
@@ -206,6 +244,14 @@ export const UserManagement: React.FC = () => {
       setFormError(problem);
       return;
     }
+    if (profileMissing.length > 0) {
+      setFormError(
+        t('ADMIN_USERS_PROFILE_MISSING_ROLES', {
+          roles: profileMissing.join(', '),
+        }),
+      );
+      return;
+    }
     setFormError('');
     addMutation.mutate();
   };
@@ -259,6 +305,9 @@ export const UserManagement: React.FC = () => {
               size="sm"
               onClick={() => {
                 setSelectedRoles(user.roles);
+                setProfileId(
+                  matchProfile(user.roles, profiles)?.id ?? CUSTOM_PROFILE_ID,
+                );
                 setDialog({ kind: 'roles', user });
               }}
               testId={`user-roles-${user.username}`}
@@ -300,19 +349,59 @@ export const UserManagement: React.FC = () => {
     }
   };
 
-  const roleSelector = (
-    <FilterableMultiSelect
-      id="user-roles-select"
-      titleText={t('ADMIN_USERS_ROLES_LABEL')}
-      placeholder={t('ADMIN_USERS_ROLES_PLACEHOLDER')}
-      items={roles}
-      itemToString={(item: unknown) => (item as UserRole | null)?.name ?? ''}
-      initialSelectedItems={selectedRoles}
-      selectionFeedback="top-after-reopen"
-      onChange={({ selectedItems }: { selectedItems: unknown[] }) =>
-        setSelectedRoles(selectedItems as UserRole[])
-      }
-    />
+  const profileItems = [
+    ...profiles.map((p) => ({ id: p.id, label: p.label })),
+    { id: CUSTOM_PROFILE_ID, label: t('ADMIN_USERS_PROFILE_CUSTOM') },
+  ];
+  const roleChooser = (
+    <>
+      {profiles.length > 0 && (
+        <>
+          <Dropdown<{ id: string; label: string }>
+            id="user-profile-select"
+            titleText={t('ADMIN_USERS_PROFILE_LABEL')}
+            label={t('ADMIN_USERS_PROFILE_LABEL')}
+            items={profileItems}
+            itemToString={(item) => item?.label ?? ''}
+            selectedItem={profileItems.find((i) => i.id === profileId)}
+            onChange={({ selectedItem }) => {
+              if (selectedItem) chooseProfile(selectedItem.id);
+            }}
+          />
+          {chosenProfile && (
+            <p className={styles.profileHint}>
+              {chosenProfile.description ? `${chosenProfile.description} ` : ''}
+              {t('ADMIN_USERS_PROFILE_GRANTS', {
+                roles: chosenProfile.roles.join(', '),
+              })}
+            </p>
+          )}
+          {profileMissing.length > 0 && (
+            <p className={styles.formError} role="alert">
+              {t('ADMIN_USERS_PROFILE_MISSING_ROLES', {
+                roles: profileMissing.join(', '),
+              })}
+            </p>
+          )}
+        </>
+      )}
+      {(profiles.length === 0 || profileId === CUSTOM_PROFILE_ID) && (
+        <FilterableMultiSelect
+          id="user-roles-select"
+          titleText={t('ADMIN_USERS_ROLES_LABEL')}
+          placeholder={t('ADMIN_USERS_ROLES_PLACEHOLDER')}
+          items={roles}
+          itemToString={(item: unknown) =>
+            (item as UserRole | null)?.name ?? ''
+          }
+          initialSelectedItems={selectedRoles}
+          selectionFeedback="top-after-reopen"
+          onChange={({ selectedItems }: { selectedItems: unknown[] }) =>
+            setSelectedRoles(selectedItems as UserRole[])
+          }
+        />
+      )}
+    </>
   );
 
   const passwordFields = (
@@ -452,7 +541,7 @@ export const UserManagement: React.FC = () => {
               (v) => setForm({ ...form, confirm: v }),
               'new-user',
             )}
-            {roleSelector}
+            {roleChooser}
             <Checkbox
               id="new-user-provider"
               labelText={t('ADMIN_USERS_CREATE_PROVIDER')}
@@ -476,12 +565,20 @@ export const UserManagement: React.FC = () => {
           primaryButtonText={t('ADMIN_USERS_SAVE')}
           secondaryButtonText={t('ADMIN_USERS_CANCEL')}
           primaryButtonDisabled={rolesMutation.isPending}
-          onRequestSubmit={() => rolesMutation.mutate(dialog.user)}
+          onRequestSubmit={() =>
+            profileMissing.length > 0
+              ? setFormError(
+                  t('ADMIN_USERS_PROFILE_MISSING_ROLES', {
+                    roles: profileMissing.join(', '),
+                  }),
+                )
+              : rolesMutation.mutate(dialog.user)
+          }
           onRequestClose={close}
           onSecondarySubmit={close}
         >
           <div className={styles.formStack}>
-            {roleSelector}
+            {roleChooser}
             {errorLine}
           </div>
         </Modal>

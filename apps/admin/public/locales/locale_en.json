@@ -138,5 +138,9 @@
   "USER_GLOBAL_ACTION_GREETING": "Hi, {{name}}",
   "USER_GLOBAL_ACTION_LOADING": "Loading user menu",
   "USER_GLOBAL_ACTION_MENU": "User actions",
-  "USER_LOGOUT_GLOBAL_ACTION": "Logout"
+  "USER_LOGOUT_GLOBAL_ACTION": "Logout",
+  "ADMIN_USERS_PROFILE_LABEL": "Job profile",
+  "ADMIN_USERS_PROFILE_CUSTOM": "Custom (choose roles individually)",
+  "ADMIN_USERS_PROFILE_GRANTS": "Grants these roles: {{roles}}.",
+  "ADMIN_USERS_PROFILE_MISSING_ROLES": "This profile needs roles that do not exist on this server yet: {{roles}}. Ask the system administrator to create them."
 }

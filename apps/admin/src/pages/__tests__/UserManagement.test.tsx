@@ -2,6 +2,7 @@ import {
   createManagedUser,
   fetchAllRoles,
   fetchManagedUsers,
+  getConfig,
   getCurrentUser,
 } from '@bahmni/services';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -27,6 +28,7 @@ jest.mock('@bahmni/services', () => ({
   disableUser: jest.fn(),
   enableUser: jest.fn(),
   getCurrentUser: jest.fn(),
+  getConfig: jest.fn(),
 }));
 
 const users = [
@@ -61,6 +63,7 @@ describe('UserManagement', () => {
       { uuid: 'r1', name: 'System Developer' },
     ]);
     (getCurrentUser as jest.Mock).mockResolvedValue({ username: 'admin1' });
+    (getConfig as jest.Mock).mockRejectedValue(new Error('no profiles'));
   });
 
   it('lists users with their status', async () => {
@@ -134,6 +137,26 @@ describe('UserManagement', () => {
       await screen.findByText('ADMIN_USERS_PASSWORD_WEAK'),
     ).toBeInTheDocument();
     expect(createManagedUser).not.toHaveBeenCalled();
+  });
+
+  it('shows the job profile choice when profiles are configured', async () => {
+    (getConfig as jest.Mock).mockResolvedValue({
+      profiles: [{ id: 'nurse', label: 'Nurse', roles: ['Clinical-App'] }],
+    });
+    renderPage();
+    await screen.findByText('Admin One');
+    fireEvent.click(screen.getByTestId('add-user-button'));
+    expect(
+      (await screen.findAllByText('ADMIN_USERS_PROFILE_LABEL')).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('falls back to individual roles when no profiles are configured', async () => {
+    renderPage();
+    await screen.findByText('Admin One');
+    fireEvent.click(screen.getByTestId('add-user-button'));
+    expect(screen.queryByText('ADMIN_USERS_PROFILE_LABEL')).toBeNull();
+    expect(screen.getByText('ADMIN_USERS_ROLES_LABEL')).toBeInTheDocument();
   });
 
   it('creates the user when the form is valid', async () => {
