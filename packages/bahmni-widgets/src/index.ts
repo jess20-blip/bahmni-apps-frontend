@@ -144,3 +144,5 @@ export {
 } from './moduleTiles';
 
 export { deriveFormSchemaData } from './utils/Observations';
+
+export { PatientListTabLabel } from './search/patientList';

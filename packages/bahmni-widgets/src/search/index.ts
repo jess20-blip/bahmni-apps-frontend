@@ -11,3 +11,5 @@ export {
 export type { SearchWidgetProps } from './models';
 
 export { CommonSearchWidget } from './commonSearch';
+
+export { PatientListTabLabel, usePatientList } from './patientList';
