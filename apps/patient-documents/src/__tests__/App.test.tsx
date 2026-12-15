@@ -38,6 +38,10 @@ jest.mock('../providers/patientDocumentsConfig', () => ({
   }) => children,
 }));
 
+jest.mock('../pages/SearchPage', () => ({
+  SearchPage: () => <div data-testid="search-page" />,
+}));
+
 jest.mock('@tanstack/react-query-devtools', () => ({
   ReactQueryDevtools: () => null,
 }));

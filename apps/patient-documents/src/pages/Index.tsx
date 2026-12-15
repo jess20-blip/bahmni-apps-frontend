@@ -9,11 +9,9 @@ import { useQuery } from '@tanstack/react-query';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DocumentsSection } from '../components/DocumentsSection';
-import {
-  BAHMNI_PATIENT_DOCUMENTS_NAMESPACE,
-  BAHMNI_DOCUMENT_UPLOAD_SEARCH_BASE,
-} from '../constants/app';
+import { BAHMNI_PATIENT_DOCUMENTS_NAMESPACE } from '../constants/app';
 import { useDocumentUploadParams } from '../hooks/useDocumentUploadParams';
+import { buildSearchPageHref } from '../utils/searchConfig';
 import styles from './styles/Index.module.scss';
 
 export const IndexPage: React.FC = () => {
@@ -33,16 +31,11 @@ export const IndexPage: React.FC = () => {
     queryFn: () => getEncounterTypeByName(encounterType!),
     enabled: !!encounterType,
   });
-  const searchHref = useMemo(() => {
-    const params = [];
-    if (encounterType)
-      params.push(`encounterType=${encodeURIComponent(encounterType)}`);
-    if (topLevelConcept)
-      params.push(`topLevelConcept=${encodeURIComponent(topLevelConcept)}`);
-    if (defaultOption)
-      params.push(`defaultOption=${encodeURIComponent(defaultOption)}`);
-    return `${BAHMNI_DOCUMENT_UPLOAD_SEARCH_BASE}?${params.join('&')}#/search`;
-  }, [encounterType, topLevelConcept, defaultOption]);
+  const searchHref = useMemo(
+    () =>
+      buildSearchPageHref({ encounterType, topLevelConcept, defaultOption }),
+    [encounterType, topLevelConcept, defaultOption],
+  );
 
   const breadcrumbItems = useMemo(
     () => [
