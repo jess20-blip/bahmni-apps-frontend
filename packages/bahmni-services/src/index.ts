@@ -580,4 +580,5 @@ export {
   type UserRole,
   type NewUserInput,
   type CreateUserResult,
+  deleteUser,
 } from './userManagementService';

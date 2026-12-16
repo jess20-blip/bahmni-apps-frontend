@@ -2,6 +2,7 @@ import { AxiosError } from 'axios';
 import { del, get, post } from '../../api';
 import {
   createManagedUser,
+  deleteUser,
   disableUser,
   enableUser,
   fetchAllRoles,
@@ -17,9 +18,7 @@ const mockPost = post as jest.Mock;
 const mockDel = del as jest.Mock;
 
 const input = {
-  givenName: 'Aisha',
-  familyName: 'Rahman',
-  gender: 'F' as const,
+  fullName: 'Aisha Rahman',
   username: 'aisha',
   password: 'Passw0rdX',
   roleUuids: ['role-1'],
@@ -61,10 +60,14 @@ describe('userManagementService', () => {
       username: 'aisha',
       roles: ['role-1'],
       person: {
-        gender: 'F',
-        names: [{ givenName: 'Aisha', familyName: 'Rahman' }],
+        gender: 'O',
+        names: [{ givenName: 'Aisha Rahman' }],
       },
     });
+    const sentPerson = mockPost.mock.calls[0][1] as {
+      person: { names: Record<string, unknown>[] };
+    };
+    expect(sentPerson.person.names[0]).not.toHaveProperty('familyName');
     expect(mockPost.mock.calls[1][1]).toEqual({
       person: 'p1',
       identifier: 'aisha',
@@ -133,5 +136,48 @@ describe('userManagementService', () => {
       expect.stringContaining('/user/u1'),
       { retired: false },
     );
+  });
+
+  it('deletes the user, then its provider and person records', async () => {
+    mockDel.mockResolvedValue({});
+    mockGet.mockResolvedValue({
+      results: [
+        { uuid: 'pr1', person: { uuid: 'p1' } },
+        { uuid: 'pr2', person: { uuid: 'someone-else' } },
+      ],
+    });
+    await deleteUser('u1', 'p1', 'aisha');
+    expect(mockDel.mock.calls[0][0]).toContain('/user/u1?purge=true');
+    expect(mockGet.mock.calls[0][0]).toContain('q=aisha');
+    expect(mockDel).toHaveBeenCalledWith(
+      expect.stringContaining('/provider/pr1?purge=true'),
+    );
+    expect(mockDel).not.toHaveBeenCalledWith(
+      expect.stringContaining('/provider/pr2'),
+    );
+    expect(mockDel).toHaveBeenLastCalledWith(
+      expect.stringContaining('/person/p1?purge=true'),
+    );
+  });
+
+  it("passes on OpenMRS's refusal and leaves the other records alone", async () => {
+    const rejection = new AxiosError('Request failed');
+    rejection.response = {
+      status: 500,
+      data: { error: { message: 'User has recorded activity' } },
+    } as AxiosError['response'];
+    mockDel.mockRejectedValueOnce(rejection);
+    await expect(deleteUser('u1', 'p1', 'aisha')).rejects.toThrow(
+      'User has recorded activity',
+    );
+    expect(mockGet).not.toHaveBeenCalled();
+    expect(mockDel).toHaveBeenCalledTimes(1);
+  });
+
+  it('still succeeds when the provider and person cleanup fails', async () => {
+    mockDel.mockResolvedValueOnce({});
+    mockGet.mockRejectedValueOnce(new Error('lookup failed'));
+    mockDel.mockRejectedValueOnce(new Error('person in use'));
+    await expect(deleteUser('u1', 'p1', 'aisha')).resolves.toBeUndefined();
   });
 });

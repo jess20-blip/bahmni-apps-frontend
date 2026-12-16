@@ -21,10 +21,13 @@ export interface RoleResponse {
   results: UserRole[];
 }
 
+export interface ProviderResponse {
+  results: { uuid: string; person?: { uuid: string } }[];
+}
+
 export interface NewUserInput {
-  givenName: string;
-  familyName: string;
-  gender: 'M' | 'F';
+  /** The person's whole name as they write it; stored as a single name part. */
+  fullName: string;
   username: string;
   password: string;
   roleUuids: string[];

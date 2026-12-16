@@ -6,6 +6,20 @@ export const USER_PROFILES_URL =
 /** Choice in the dropdown that lets the admin pick individual roles. */
 export const CUSTOM_PROFILE_ID = 'custom';
 
+/**
+ * Accounts the system itself relies on (lab link, reports, registration, the
+ * main administrator). They cannot be disabled or deleted from the Users page.
+ * Accounts with no username are always protected too. More names can be added
+ * with `protectedUsernames` in userProfiles.json.
+ */
+export const DEFAULT_PROTECTED_USERNAMES = [
+  'superman',
+  'reports-user',
+  'registration',
+  'Lab System',
+  'Lab Manager',
+];
+
 export interface UserProfile {
   id: string;
   label: string;
@@ -17,6 +31,7 @@ export interface UserProfile {
 export interface UserProfilesConfig {
   status?: string;
   approvedBy?: string;
+  protectedUsernames?: string[];
   profiles: UserProfile[];
 }
 
@@ -26,6 +41,7 @@ export const userProfilesSchema = {
   properties: {
     status: { type: 'string' },
     approvedBy: { type: 'string' },
+    protectedUsernames: { type: 'array', items: { type: 'string' } },
     profiles: {
       type: 'array',
       items: {

@@ -3,6 +3,8 @@ import { del, get, post } from '../api';
 import { getFormattedError } from '../errorHandling';
 import {
   MANAGED_USERS_URL,
+  PERSON_URL,
+  PROVIDER_LOOKUP_URL,
   PROVIDER_URL,
   ROLES_URL,
   USER_BY_UUID_URL,
@@ -14,6 +16,7 @@ import {
   ManagedUser,
   ManagedUserResponse,
   NewUserInput,
+  ProviderResponse,
   RoleResponse,
   UserRole,
 } from './models';
@@ -40,6 +43,12 @@ const describeError = (error: unknown): string => {
 const fail = (error: unknown): never => {
   throw new Error(describeError(error));
 };
+
+/**
+ * OpenMRS requires a gender on every person record. Staff accounts do not need
+ * one, so the form does not ask and the record stores "O" (Other).
+ */
+const STAFF_GENDER = 'O';
 
 /** Lists users (including disabled ones), optionally filtered by name/username. */
 export const fetchManagedUsers = async (
@@ -76,8 +85,8 @@ export const createManagedUser = async (
       username: input.username,
       password: input.password,
       person: {
-        names: [{ givenName: input.givenName, familyName: input.familyName }],
-        gender: input.gender,
+        names: [{ givenName: input.fullName }],
+        gender: STAFF_GENDER,
       },
       roles: input.roleUuids,
     });
@@ -146,5 +155,40 @@ export const enableUser = async (userUuid: string): Promise<void> => {
     await post(USER_BY_UUID_URL(userUuid), { retired: false });
   } catch (error) {
     fail(error);
+  }
+};
+
+/**
+ * Permanently deletes a user. OpenMRS refuses when the account has recorded
+ * activity (the error is passed on). After the user is gone, the provider and
+ * person records are removed on a best-effort basis so nothing is left orphaned.
+ */
+export const deleteUser = async (
+  userUuid: string,
+  personUuid: string,
+  username: string,
+): Promise<void> => {
+  try {
+    await del(`${USER_BY_UUID_URL(userUuid)}?purge=true`);
+  } catch (error) {
+    return fail(error);
+  }
+
+  try {
+    const found = await get<ProviderResponse>(PROVIDER_LOOKUP_URL(username));
+    const mine = (found.results ?? []).filter(
+      (provider) => provider.person?.uuid === personUuid,
+    );
+    for (const provider of mine) {
+      await del(`${PROVIDER_URL}/${provider.uuid}?purge=true`);
+    }
+  } catch {
+    // The account is already deleted; a leftover provider record is harmless.
+  }
+
+  try {
+    await del(`${PERSON_URL}/${personUuid}?purge=true`);
+  } catch {
+    // The person may still be referenced elsewhere; leave it.
   }
 };

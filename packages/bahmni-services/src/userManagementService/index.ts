@@ -6,6 +6,7 @@ export {
   setUserPassword,
   disableUser,
   enableUser,
+  deleteUser,
 } from './userManagementService';
 export {
   type ManagedUser,

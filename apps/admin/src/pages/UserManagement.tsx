@@ -14,6 +14,7 @@ import {
   ManagedUser,
   UserRole,
   createManagedUser,
+  deleteUser,
   disableUser,
   enableUser,
   fetchAllRoles,
@@ -31,6 +32,7 @@ import { AdminLayout } from '../components/AdminLayout';
 import styles from './styles/UserManagement.module.scss';
 import {
   CUSTOM_PROFILE_ID,
+  DEFAULT_PROTECTED_USERNAMES,
   matchProfile,
   resolveProfileRoles,
   USER_PROFILES_URL,
@@ -40,26 +42,17 @@ import {
 } from './userProfiles';
 
 const MIN_PASSWORD_LENGTH = 8;
-interface GenderItem {
-  id: 'F' | 'M';
-  labelKey: string;
-}
-const GENDERS: GenderItem[] = [
-  { id: 'F', labelKey: 'ADMIN_USERS_GENDER_FEMALE' },
-  { id: 'M', labelKey: 'ADMIN_USERS_GENDER_MALE' },
-];
 
 type Dialog =
   | { kind: 'add' }
   | { kind: 'roles'; user: ManagedUser }
   | { kind: 'password'; user: ManagedUser }
   | { kind: 'disable'; user: ManagedUser }
+  | { kind: 'delete'; user: ManagedUser }
   | null;
 
 const emptyForm = {
-  givenName: '',
-  familyName: '',
-  gender: 'F' as 'F' | 'M',
+  fullName: '',
   username: '',
   password: '',
   confirm: '',
@@ -107,6 +100,18 @@ export const UserManagement: React.FC = () => {
     () => profilesQuery.data?.profiles ?? [],
     [profilesQuery.data],
   );
+  const protectedNames = useMemo(
+    () =>
+      new Set(
+        [
+          ...DEFAULT_PROTECTED_USERNAMES,
+          ...(profilesQuery.data?.protectedUsernames ?? []),
+        ].map((name) => name.toLowerCase()),
+      ),
+    [profilesQuery.data],
+  );
+  const isProtected = (user: ManagedUser) =>
+    !user.username?.trim() || protectedNames.has(user.username.toLowerCase());
   const chosenProfile = profiles.find((p) => p.id === profileId);
   const profileMissing = useMemo(
     () =>
@@ -150,9 +155,7 @@ export const UserManagement: React.FC = () => {
   const addMutation = useMutation({
     mutationFn: () =>
       createManagedUser({
-        givenName: form.givenName.trim(),
-        familyName: form.familyName.trim(),
-        gender: form.gender,
+        fullName: form.fullName.trim(),
         username: form.username.trim(),
         password: form.password,
         roleUuids: selectedRoles.map((r) => r.uuid),
@@ -217,6 +220,21 @@ export const UserManagement: React.FC = () => {
     onError,
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: (user: ManagedUser) =>
+      deleteUser(user.uuid, user.person.uuid, user.username),
+    onSuccess: () => {
+      notify(t('ADMIN_USERS_DELETED'), '', 'success');
+      close();
+      void refresh();
+    },
+    onError: (error: Error) => {
+      const message = t('ADMIN_USERS_DELETE_REFUSED', { error: error.message });
+      setFormError(message);
+      notify(t('ADMIN_USERS_ACTION_FAILED'), message, 'error');
+    },
+  });
+
   const passwordProblem = (password: string, confirm: string) => {
     if (password.length < MIN_PASSWORD_LENGTH)
       return t('ADMIN_USERS_PASSWORD_TOO_SHORT', { min: MIN_PASSWORD_LENGTH });
@@ -231,11 +249,7 @@ export const UserManagement: React.FC = () => {
   };
 
   const submitAdd = () => {
-    if (
-      !form.givenName.trim() ||
-      !form.familyName.trim() ||
-      !form.username.trim()
-    ) {
+    if (!form.fullName.trim() || !form.username.trim()) {
       setFormError(t('ADMIN_USERS_REQUIRED_FIELDS'));
       return;
     }
@@ -282,6 +296,45 @@ export const UserManagement: React.FC = () => {
     [usersQuery.data],
   );
 
+  const accountActions = (user: ManagedUser, isSelf: boolean) => {
+    if (isProtected(user)) {
+      return <Tag type="gray">{t('ADMIN_USERS_PROTECTED')}</Tag>;
+    }
+    if (!user.retired) {
+      return (
+        <Button
+          kind="danger--ghost"
+          size="sm"
+          disabled={isSelf}
+          onClick={() => setDialog({ kind: 'disable', user })}
+          testId={`user-disable-${user.username}`}
+        >
+          {t('ADMIN_USERS_DISABLE')}
+        </Button>
+      );
+    }
+    return (
+      <>
+        <Button
+          kind="ghost"
+          size="sm"
+          onClick={() => enableMutation.mutate(user)}
+          testId={`user-enable-${user.username}`}
+        >
+          {t('ADMIN_USERS_ENABLE')}
+        </Button>
+        <Button
+          kind="danger--ghost"
+          size="sm"
+          onClick={() => setDialog({ kind: 'delete', user })}
+          testId={`user-delete-${user.username}`}
+        >
+          {t('ADMIN_USERS_DELETE')}
+        </Button>
+      </>
+    );
+  };
+
   const renderCell = (user: ManagedUser, key: string) => {
     const isSelf = user.username === currentUserQuery.data?.username;
     switch (key) {
@@ -322,26 +375,7 @@ export const UserManagement: React.FC = () => {
             >
               {t('ADMIN_USERS_RESET_PASSWORD')}
             </Button>
-            {user.retired ? (
-              <Button
-                kind="ghost"
-                size="sm"
-                onClick={() => enableMutation.mutate(user)}
-                testId={`user-enable-${user.username}`}
-              >
-                {t('ADMIN_USERS_ENABLE')}
-              </Button>
-            ) : (
-              <Button
-                kind="danger--ghost"
-                size="sm"
-                disabled={isSelf}
-                onClick={() => setDialog({ kind: 'disable', user })}
-                testId={`user-disable-${user.username}`}
-              >
-                {t('ADMIN_USERS_DISABLE')}
-              </Button>
-            )}
+            {accountActions(user, isSelf)}
           </div>
         );
       default:
@@ -499,31 +533,12 @@ export const UserManagement: React.FC = () => {
         >
           <div className={styles.formStack}>
             <TextInput
-              id="new-user-given"
-              labelText={t('ADMIN_USERS_GIVEN_NAME')}
-              value={form.givenName}
+              id="new-user-fullname"
+              labelText={t('ADMIN_USERS_FULL_NAME')}
+              value={form.fullName}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setForm({ ...form, givenName: e.target.value })
+                setForm({ ...form, fullName: e.target.value })
               }
-            />
-            <TextInput
-              id="new-user-family"
-              labelText={t('ADMIN_USERS_FAMILY_NAME')}
-              value={form.familyName}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setForm({ ...form, familyName: e.target.value })
-              }
-            />
-            <Dropdown<GenderItem>
-              id="new-user-gender"
-              titleText={t('ADMIN_USERS_GENDER')}
-              label={t('ADMIN_USERS_GENDER')}
-              items={GENDERS}
-              itemToString={(item) => (item ? t(item.labelKey) : '')}
-              selectedItem={GENDERS.find((g) => g.id === form.gender)}
-              onChange={({ selectedItem }) => {
-                if (selectedItem) setForm({ ...form, gender: selectedItem.id });
-              }}
             />
             <TextInput
               id="new-user-username"
@@ -627,6 +642,26 @@ export const UserManagement: React.FC = () => {
           onSecondarySubmit={close}
         >
           <p>{t('ADMIN_USERS_DISABLE_BODY')}</p>
+          {errorLine}
+        </Modal>
+      )}
+
+      {dialog?.kind === 'delete' && (
+        <Modal
+          open
+          danger
+          size="sm"
+          modalHeading={t('ADMIN_USERS_DELETE_TITLE', {
+            name: dialog.user.person?.display,
+          })}
+          primaryButtonText={t('ADMIN_USERS_DELETE')}
+          secondaryButtonText={t('ADMIN_USERS_CANCEL')}
+          primaryButtonDisabled={deleteMutation.isPending}
+          onRequestSubmit={() => deleteMutation.mutate(dialog.user)}
+          onRequestClose={close}
+          onSecondarySubmit={close}
+        >
+          <p>{t('ADMIN_USERS_DELETE_BODY')}</p>
           {errorLine}
         </Modal>
       )}
